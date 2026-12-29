@@ -3,6 +3,7 @@
 
 import argparse
 from datetime import datetime, timedelta, timezone
+from html import unescape
 import hashlib
 import json
 from pathlib import Path
@@ -188,7 +189,29 @@ def _collect_live_events(config, fetch, now, delay):
             try:
                 all_events.extend(parse_schedule(snapshot, live_only=True))
             except ValueError as exc:
-                raise ValueError(f"Could not parse schedule page {url}: {exc}") from exc
+                html = snapshot.get("htmlPulito", "")
+                text = re.sub(r"<[^>]+>", " ", html)
+                text = " ".join(unescape(text).split())[:400]
+                diagnostics = {
+                    "title": snapshot.get("titoloPagina", ""),
+                    "html_length": len(html),
+                    "programme_markers": html.count('data-epg-type="hidden-link"'),
+                    "schedule_container": "epg-channel-list" in html,
+                    "day_navigation": bool(
+                        re.search(
+                            r"/programmazione-canale/(ieri|oggi|domani|dopodomani)/",
+                            html,
+                        )
+                    ),
+                    "channel_number": bool(
+                        re.search(r"Canale numero\s+\d+", text, re.IGNORECASE)
+                    ),
+                    "text_preview": text,
+                }
+                raise ValueError(
+                    f"Could not parse schedule page {url}: {exc}; "
+                    f"page diagnostics: {json.dumps(diagnostics, ensure_ascii=False)}"
+                ) from exc
     return prepare_events(all_events, config, now.date())
 
 
