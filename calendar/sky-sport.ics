@@ -7,10 +7,10 @@ X-WR-TIMEZONE:Europe/Rome
 BEGIN:VEVENT
 UID:a1dee110c425508bb91cf1746634b0299b28d7544c7d53e74f48fcdaccf1a0bb@sky-sp
  ort-ics
-DTSTAMP:20261229T114219Z
-DTSTART:20261229T010000Z
-DTEND:20261229T033000Z
-SUMMARY:Dallas Mavericks - Miami... (Diretta) (St. 2026 - Ep. 30)
+DTSTAMP:20261229T120033Z
+DTSTART:20261229T011500Z
+DTEND:20261229T034500Z
+SUMMARY:TEST:Dallas Mavericks - Miami... (Diretta) (St. 2026 - Ep. 30)
 DESCRIPTION:Diretta sportiva su Sky Sport Basket (categoria: basket)
 URL:https://www.superguidatv.it/programmazione-canale/oggi/guida-programmi-
  tv-sky-sport-basket/sky-sport/40/
@@ -18,10 +18,10 @@ END:VEVENT
 BEGIN:VEVENT
 UID:519233f1b2cb8a95c5069c76d409fd725634399f14db060215e54821f4ea2048@sky-sp
  ort-ics
-DTSTAMP:20261229T114219Z
-DTSTART:20261229T033000Z
-DTEND:20261229T063000Z
-SUMMARY:Los Angeles Lakers -... (Diretta) (St. 2026 - Ep. 31)
+DTSTAMP:20261229T120033Z
+DTSTART:20261229T034500Z
+DTEND:20261229T064500Z
+SUMMARY:TEST:Los Angeles Lakers -... (Diretta) (St. 2026 - Ep. 31)
 DESCRIPTION:Diretta sportiva su Sky Sport Basket (categoria: basket)
 URL:https://www.superguidatv.it/programmazione-canale/oggi/guida-programmi-
  tv-sky-sport-basket/sky-sport/40/
@@ -29,10 +29,10 @@ END:VEVENT
 BEGIN:VEVENT
 UID:6b955850fd00ccdde414fbf42e9f6a354f88c41b753701d9f51e7cf42cf55dec@sky-sp
  ort-ics
-DTSTAMP:20261229T114219Z
-DTSTART:20261229T033000Z
-DTEND:20261229T063000Z
-SUMMARY:Denver Nuggets - Minnesota... (Diretta) (St. 2026 - Ep. 29)
+DTSTAMP:20261229T120033Z
+DTSTART:20261229T034500Z
+DTEND:20261229T064500Z
+SUMMARY:TEST:Denver Nuggets - Minnesota... (Diretta) (St. 2026 - Ep. 29)
 DESCRIPTION:Diretta sportiva su Sky Sport Basket (categoria: basket)
 URL:https://www.superguidatv.it/programmazione-canale/oggi/guida-programmi-
  tv-sky-sport-basket/sky-sport/40/
@@ -40,10 +40,10 @@ END:VEVENT
 BEGIN:VEVENT
 UID:76ebe364fd28eed63a5f237e4d64042551d9cc894c46b9b2c73597a6256c8894@sky-sp
  ort-ics
-DTSTAMP:20261229T114219Z
-DTSTART:20261229T175500Z
-DTEND:20261229T195500Z
-SUMMARY:Buducnost - Aquila Trento... (Diretta) (St. 2026 - Ep. 64)
+DTSTAMP:20261229T120033Z
+DTSTART:20261229T181000Z
+DTEND:20261229T201000Z
+SUMMARY:TEST:Buducnost - Aquila Trento... (Diretta) (St. 2026 - Ep. 64)
 DESCRIPTION:Diretta sportiva su Sky Sport Basket (categoria: basket)
 URL:https://www.superguidatv.it/programmazione-canale/oggi/guida-programmi-
  tv-sky-sport-basket/sky-sport/40/
@@ -51,10 +51,10 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2cf16a4823c7a83a30ba064f211c4c6391503df34119fd86e61afa94f73feafd@sky-sp
  ort-ics
-DTSTAMP:20261229T114219Z
-DTSTART:20261229T195500Z
-DTEND:20261229T220000Z
-SUMMARY:Real Madrid - Dubai... (Diretta) (St. 2026 - Ep. 73)
+DTSTAMP:20261229T120033Z
+DTSTART:20261229T201000Z
+DTEND:20261229T221500Z
+SUMMARY:TEST:Real Madrid - Dubai... (Diretta) (St. 2026 - Ep. 73)
 DESCRIPTION:Diretta sportiva su Sky Sport Basket (categoria: basket)
 URL:https://www.superguidatv.it/programmazione-canale/oggi/guida-programmi-
  tv-sky-sport-basket/sky-sport/40/
