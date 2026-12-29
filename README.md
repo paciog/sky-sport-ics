@@ -33,6 +33,8 @@ volley, ciclismo, atletica, nuoto, hockey, sci, pugilato, pallamano,
 equitazione, triathlon, baseball, surf, and calcio. Football exclusion is the
 default.
 
+`exclude_channels` skips named channels entirely; Bike is excluded by default.
+
 Events are dated in `Europe/Rome` and emitted as UTC ICS timestamps. Changed
 times update the existing stable event UID; events are removed after their
 scheduled date has passed. The feed URL is:

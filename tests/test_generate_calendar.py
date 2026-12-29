@@ -174,7 +174,11 @@ class GenerateCalendarTests(unittest.TestCase):
             patch("generate_calendar.time.sleep"),
         ):
             events = collect_live_events(
-                {"include_categories": [], "exclude_categories": []},
+                {
+                    "include_categories": [],
+                    "exclude_categories": [],
+                    "exclude_channels": ["Bike"],
+                },
                 now=datetime(2026, 12, 29, 12, tzinfo=timezone.utc),
                 fetch=fetch,
                 delay=0,
@@ -182,12 +186,15 @@ class GenerateCalendarTests(unittest.TestCase):
 
         schedule_urls = requested_urls[1:]
         self.assertEqual(len(channels), 35)
-        self.assertEqual(len(schedule_urls), 35 * 3)
+        self.assertEqual(len(schedule_urls), 34 * 3)
         self.assertEqual(events, [])
         for channel in channels:
             channel_urls = [
                 url for url in schedule_urls if f"/{channel['channel_id']}/" in url
             ]
+            if channel["name"] == "Bike":
+                self.assertEqual(channel_urls, [])
+                continue
             self.assertEqual(len(channel_urls), 3)
             self.assertEqual(
                 [url.split("/programmazione-canale/")[1].split("/")[0]

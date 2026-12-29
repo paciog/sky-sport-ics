@@ -174,7 +174,14 @@ def prepare_events(events, config, today):
 
 
 def _collect_live_events(config, fetch, now, delay):
-    channels = parse_channels(fetch(INDEX_URL))
+    excluded_channels = _normalized_terms(config.get("exclude_channels", []))
+    channels = [
+        channel
+        for channel in parse_channels(fetch(INDEX_URL))
+        if channel["name"].strip().casefold() not in excluded_channels
+    ]
+    if not channels:
+        raise RuntimeError("No channels remain after applying exclude_channels")
     all_events = []
     request_count = 0
     successful_schedule_pages = 0

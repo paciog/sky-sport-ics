@@ -1,4 +1,7 @@
 {
+  "exclude_channels": [
+    "Bike"
+  ],
   "include_categories": [],
   "exclude_categories": [
     "calcio"
