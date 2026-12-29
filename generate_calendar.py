@@ -51,6 +51,10 @@ CHANNEL_SPORTS = {
     "sky sport f1 hd": "formula 1",
     "sky sport motogp": "motogp",
     "sky sport golf": "golf",
+    "sky sport calcio": "calcio",
+    "milan tv": "calcio",
+    "inter tv hd": "calcio",
+    "lazio style channel": "calcio",
 }
 
 

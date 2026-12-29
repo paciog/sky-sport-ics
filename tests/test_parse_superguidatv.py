@@ -1,7 +1,7 @@
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 import unittest
-from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from parse_superguidatv import parse_channels, parse_schedule
@@ -11,20 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ParseSuperGuidaTVTests(unittest.TestCase):
-    def test_extracts_sky_sport_channels_and_excludes_football(self):
+    def test_extracts_all_channel_links_from_the_sky_sport_list(self):
         with (ROOT / "superguidatv_canale.json").open(encoding="utf-8") as source:
             channels = parse_channels(json.load(source))
 
         names = [channel["name"] for channel in channels]
-        self.assertGreater(len(channels), 10)
+        self.assertEqual(len(channels), 35)
         self.assertIn("Sky Sport Uno", names)
         self.assertIn("Sky Sport Tennis HD", names)
         self.assertIn("RaiSport", names)
-        self.assertNotIn("Sky Sport Calcio", names)
-        self.assertTrue(
-            all(name.startswith("Sky Sport") or name.casefold() == "raisport"
-                for name in names)
-        )
+        self.assertIn("Sky Sport Calcio", names)
+        self.assertIn("Eurosport HD", names)
+        self.assertIn("SuperTennis HD", names)
+        self.assertIn("Equtv", names)
         self.assertTrue(
             all(channel["schedule_url"].startswith("https://www.superguidatv.it/")
                 for channel in channels)
@@ -35,13 +34,12 @@ class ParseSuperGuidaTVTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "htmlPulito"):
             parse_channels({})
 
-    def test_rejects_page_without_sky_sport_channels(self):
-        with self.assertRaisesRegex(ValueError, "No non-football"):
+    def test_rejects_page_without_channel_schedule_links(self):
+        with self.assertRaisesRegex(ValueError, "No channel schedule links"):
             parse_channels(
                 {
                     "htmlPulito": (
-                        '<a href="/programmazione-canale/oggi/foo/sky-sport/572/">'
-                        "Sky Sport Calcio</a>"
+                        '<a href="/canali/sky-sport/">Sky Sport</a>'
                     )
                 }
             )
@@ -62,6 +60,20 @@ class ParseSuperGuidaTVTests(unittest.TestCase):
         self.assertEqual(events[0]["start"], "2026-12-29T04:30:00+01:00")
         self.assertEqual(events[0]["end"], "2026-12-29T07:30:00+01:00")
         self.assertEqual(events[0]["category"], "Sport")
+
+    def test_extracts_channel_name_from_schedule_heading(self):
+        with (ROOT / "superguidatv_canaleBasket.json").open(
+            encoding="utf-8"
+        ) as source:
+            snapshot = json.load(source)
+        snapshot["htmlPulito"] = snapshot["htmlPulito"].replace(
+            "Sky Sport Basket", "Eurosport HD"
+        )
+
+        events = parse_schedule(snapshot)
+
+        self.assertTrue(events)
+        self.assertEqual(events[0]["channel"], "Eurosport HD")
 
     def test_can_extract_non_live_programmes_when_requested(self):
         with (ROOT / "superguidatv_canaleBasket.json").open(

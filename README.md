@@ -1,14 +1,14 @@
 # sky-sport-ics
 
-Generates [`calendar/sky-sport.ics`](calendar/sky-sport.ics), a public calendar of explicitly
-marked live sporting events from the Sky Sport channel list and RaiSport on
-SuperGuidaTV. Sky Sport Calcio and events identified as football are excluded.
+Generates [`calendar/sky-sport.ics`](calendar/sky-sport.ics), a public calendar
+of explicitly marked live sports events from every channel listed on
+SuperGuidaTV's Sky Sport page. Football events are excluded.
 
 ## Schedule and filters
 
-GitHub Actions checks the guide every two hours and can also be started with
+GitHub Actions checks the guide every 12 hours and can also be started with
 **Actions → Update sports calendar → Run workflow**. The workflow reads the
-channel list, downloads each selected channel's pages for today, tomorrow, and
+channel list, downloads every listed channel's pages for today, tomorrow, and
 the day after, then publishes the calendar only if its contents changed. A
 failed download or unexpected page structure fails the run without replacing
 the last good calendar. On calendar-generation failure, the workflow emails the

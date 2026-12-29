@@ -157,6 +157,46 @@ class GenerateCalendarTests(unittest.TestCase):
         self.assertIn("/domani/", requested_urls[2])
         self.assertIn("/dopodomani/", requested_urls[3])
 
+    def test_fetches_today_tomorrow_and_day_after_for_every_listed_channel(self):
+        with (ROOT / "superguidatv_canale.json").open(
+            encoding="utf-8"
+        ) as source:
+            index_snapshot = json.load(source)
+        from parse_superguidatv import parse_channels
+
+        channels = parse_channels(index_snapshot)
+        requested_urls = []
+
+        def fetch(url):
+            requested_urls.append(url)
+            return index_snapshot if url.endswith("/canali/sky-sport/") else {}
+
+        with (
+            patch("generate_calendar.parse_schedule", return_value=[]),
+            patch("generate_calendar.time.sleep"),
+        ):
+            events = collect_live_events(
+                {"include_categories": [], "exclude_categories": []},
+                now=datetime(2026, 12, 29, 12, tzinfo=timezone.utc),
+                fetch=fetch,
+                delay=0,
+            )
+
+        schedule_urls = requested_urls[1:]
+        self.assertEqual(len(channels), 35)
+        self.assertEqual(len(schedule_urls), 35 * 3)
+        self.assertEqual(events, [])
+        for channel in channels:
+            channel_urls = [
+                url for url in schedule_urls if f"/{channel['channel_id']}/" in url
+            ]
+            self.assertEqual(len(channel_urls), 3)
+            self.assertEqual(
+                [url.split("/programmazione-canale/")[1].split("/")[0]
+                 for url in channel_urls],
+                ["oggi", "domani", "dopodomani"],
+            )
+
     def test_collect_drops_events_after_their_scheduled_date(self):
         stale_event = dict(
             self.event,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract non-football Sky Sport channel links from a SuperGuidaTV snapshot."""
+"""Extract channel schedule links from SuperGuidaTV's Sky Sport list."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -38,6 +38,7 @@ class SchedulePageParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.heading = []
         self.channel_name = None
+        self.channel_image_alt = None
         self.channel_number = None
         self.programs = []
         self._in_heading = False
@@ -51,8 +52,8 @@ class SchedulePageParser(HTMLParser):
             self._in_heading = True
         elif tag == "img" and self.channel_name is None:
             alt = attrs.get("alt", "")
-            if alt.startswith(("Sky Sport", "RaiSport", "Rai Sport")):
-                self.channel_name = alt
+            if alt and self.channel_image_alt is None:
+                self.channel_image_alt = alt
         elif tag == "p":
             self._paragraph = []
         elif tag == "span":
@@ -75,6 +76,10 @@ class SchedulePageParser(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "h1":
             self._in_heading = False
+            heading = " ".join(self.heading)
+            match = re.search(r"\bin onda su\s+(.+?),\s+", heading, re.IGNORECASE)
+            if match:
+                self.channel_name = match.group(1).strip()
         elif tag == "p" and self._paragraph is not None:
             text = " ".join("".join(self._paragraph).split())
             if self._program is not None:
@@ -136,12 +141,6 @@ def parse_channels(snapshot):
         match = CHANNEL_PATH_PATTERN.match(urlparse(href).path)
         if not match or not name:
             continue
-        normalized_name = name.casefold()
-        if normalized_name.startswith("sky sport"):
-            if re.search(r"\bcalcio\b", name, re.IGNORECASE):
-                continue
-        elif normalized_name not in {"raisport", "rai sport"}:
-            continue
 
         url = urljoin(BASE_URL, href)
         if url in seen_urls:
@@ -156,7 +155,7 @@ def parse_channels(snapshot):
         )
 
     if not channels:
-        raise ValueError("No non-football Sky Sport channels found in snapshot")
+        raise ValueError("No channel schedule links found in snapshot")
     return channels
 
 
@@ -185,7 +184,8 @@ def parse_schedule(snapshot, live_only=True):
     parser.close()
     if not parser.programs:
         raise ValueError("No programme entries found in schedule snapshot")
-    if not parser.channel_name:
+    channel_name = parser.channel_name or parser.channel_image_alt
+    if not channel_name:
         raise ValueError("Could not determine channel name from schedule page")
     scheduled_date = _date_from_heading(" ".join(parser.heading))
     source_url = snapshot.get("url", "")
@@ -230,7 +230,7 @@ def parse_schedule(snapshot, live_only=True):
             {
                 "source_id": program.get("source_id"),
                 "source_slug": program.get("slug"),
-                "channel": parser.channel_name,
+                "channel": channel_name,
                 "channel_number": parser.channel_number,
                 "title": title,
                 "category": re.sub(r"\s*\(\d+\s*['’]\)\s*$", "", paragraphs[2]),
