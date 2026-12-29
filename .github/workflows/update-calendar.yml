@@ -41,7 +41,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sky-sport.ics
+          git add calendar/sky-sport.ics
           if ! git diff --cached --quiet; then
             git commit -m "Update live sports calendar" \
               -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"

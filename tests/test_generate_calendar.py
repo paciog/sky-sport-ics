@@ -232,6 +232,37 @@ class GenerateCalendarTests(unittest.TestCase):
         self.assertIn("BEGIN:VEVENT", calendar)
         self.assertIn("END:VCALENDAR", calendar)
 
+    def test_default_output_is_in_google_calendar_folder(self):
+        from generate_calendar import main
+        import tempfile
+
+        import os
+
+        original_directory = Path.cwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                os.chdir(tmp)
+                Path("filters.json").write_text(
+                    '{"include_categories":[],"exclude_categories":["calcio"]}',
+                    encoding="utf-8",
+                )
+                with patch(
+                    "sys.argv",
+                    [
+                        "generate_calendar.py",
+                        "--snapshot",
+                        str(ROOT / "superguidatv_canaleBasket.json"),
+                    ],
+                ):
+                    main()
+                output = Path("calendar/sky-sport.ics")
+                self.assertTrue(output.exists())
+                self.assertIn(
+                    "BEGIN:VCALENDAR", output.read_text(encoding="utf-8")
+                )
+            finally:
+                os.chdir(original_directory)
+
     def test_failure_email_uses_credentials_and_run_url(self):
         environment = {
             "SMTP_HOST": "smtp.gmail.com",

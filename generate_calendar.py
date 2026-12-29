@@ -275,7 +275,7 @@ def generate_ics(events, existing_calendar="", now=None):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--config", type=Path, default=Path("filters.json"))
-    cli.add_argument("--output", type=Path, default=Path("sky-sport.ics"))
+    cli.add_argument("--output", type=Path, default=Path("calendar/sky-sport.ics"))
     cli.add_argument(
         "--snapshot",
         type=Path,
@@ -300,6 +300,7 @@ def main():
     previous = args.output.read_text(encoding="utf-8") if args.output.exists() else ""
     calendar = generate_ics(events, existing_calendar=previous)
     if calendar != previous:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         temporary_output = args.output.with_name(args.output.name + ".tmp")
         temporary_output.write_text(calendar, encoding="utf-8", newline="")
         temporary_output.replace(args.output)

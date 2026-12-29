@@ -1,6 +1,6 @@
 # sky-sport-ics
 
-Generates [`sky-sport.ics`](sky-sport.ics), a public calendar of explicitly
+Generates [`calendar/sky-sport.ics`](calendar/sky-sport.ics), a public calendar of explicitly
 marked live sporting events from the Sky Sport channel list and RaiSport on
 SuperGuidaTV. Sky Sport Calcio and events identified as football are excluded.
 
@@ -35,7 +35,7 @@ times update the existing stable event UID; events are removed after their
 scheduled date has passed. The feed URL is:
 
 ```text
-https://raw.githubusercontent.com/paciog/sky-sport-ics/main/sky-sport.ics
+https://raw.githubusercontent.com/paciog/sky-sport-ics/main/calendar/sky-sport.ics
 ```
 
 ## Running locally
@@ -45,7 +45,7 @@ python3 -m unittest discover -s tests -v
 python3 parse_superguidatv.py superguidatv_canale.json
 python3 parse_superguidatv.py superguidatv_canaleBasket.json
 python3 generate_calendar.py
-python3 generate_calendar.py --snapshot superguidatv_canaleBasket.json --output sky-sport.ics
+python3 generate_calendar.py --snapshot superguidatv_canaleBasket.json --output calendar/sky-sport.ics
 ```
 
 `superguidatv_canale.json` is the channel index; individual channel snapshots
