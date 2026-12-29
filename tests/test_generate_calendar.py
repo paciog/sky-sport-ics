@@ -101,6 +101,7 @@ class GenerateCalendarTests(unittest.TestCase):
         self.assertIn("UID:stable-event@sky-sport-ics", calendar)
         self.assertIn("DTSTART:20261229T033000Z", calendar)
         self.assertIn("DTEND:20261229T063000Z", calendar)
+        self.assertIn("X-WR-CALNAME:Sport in TV", calendar)
         self.assertIn("X-WR-TIMEZONE:Europe/Rome", calendar)
 
     def test_prepare_events_filters_by_date_and_assigns_stable_uid(self):

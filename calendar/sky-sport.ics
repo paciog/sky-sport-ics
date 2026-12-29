@@ -2,7 +2,7 @@ BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//paciog//sky-sport-ics//IT
 CALSCALE:GREGORIAN
-X-WR-CALNAME:Dirette sportive Sky Sport
+X-WR-CALNAME:Sport in TV
 X-WR-TIMEZONE:Europe/Rome
 BEGIN:VEVENT
 UID:a1dee110c425508bb91cf1746634b0299b28d7544c7d53e74f48fcdaccf1a0bb@sky-sp

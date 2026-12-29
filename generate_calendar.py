@@ -237,7 +237,7 @@ def generate_ics(events, existing_calendar="", now=None):
         "VERSION:2.0",
         "PRODID:-//paciog//sky-sport-ics//IT",
         "CALSCALE:GREGORIAN",
-        "X-WR-CALNAME:Dirette sportive Sky Sport",
+        "X-WR-CALNAME:Sport in TV",
         "X-WR-TIMEZONE:Europe/Rome",
     ]
 
