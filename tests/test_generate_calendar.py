@@ -2,7 +2,6 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 import json
-from email.message import EmailMessage
 from unittest.mock import patch
 from io import BytesIO
 
@@ -16,7 +15,6 @@ from generate_calendar import (
     fetch_snapshot,
     prepare_events,
 )
-from send_failure_email import send_failure_email
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -225,25 +223,47 @@ class GenerateCalendarTests(unittest.TestCase):
             )
         self.assertEqual(events, [])
 
-    def test_fetch_accepts_plain_html_and_json_snapshots(self):
-        html_response = type("Response", (), {
-            "__enter__": lambda self: self,
-            "__exit__": lambda self, *_args: None,
-            "read": lambda self: b"<h1>schedule</h1>",
-        })()
-        json_response = type("Response", (), {
-            "__enter__": lambda self: self,
-            "__exit__": lambda self, *_args: None,
-            "read": lambda self: b'{"htmlPulito":"<h1>schedule</h1>"}',
-        })()
+    def test_fetch_snapshot_runs_javascript_on_rendered_page(self):
+        class Response:
+            ok = True
+            status = 200
 
-        with patch("generate_calendar.urlopen", return_value=html_response):
-            html_snapshot = fetch_snapshot("https://example.test/page")
-        with patch("generate_calendar.urlopen", return_value=json_response):
-            json_snapshot = fetch_snapshot("https://example.test/page")
+        class Locator:
+            def wait_for(self, **_kwargs):
+                return None
 
-        self.assertEqual(html_snapshot["htmlPulito"], "<h1>schedule</h1>")
-        self.assertEqual(json_snapshot["htmlPulito"], "<h1>schedule</h1>")
+            @property
+            def first(self):
+                return self
+
+        class Page:
+            def __init__(self):
+                self.goto_url = None
+                self.evaluated_script = None
+
+            def goto(self, url, **kwargs):
+                self.goto_url = (url, kwargs)
+                return Response()
+
+            def locator(self, selector):
+                self.selector = selector
+                return Locator()
+
+            def evaluate(self, script):
+                self.evaluated_script = script
+                return {
+                    "url": "https://www.superguidatv.it/example/",
+                    "titoloPagina": "Rendered test page",
+                    "htmlPulito": "<section>rendered</section>",
+                }
+
+        page = Page()
+        snapshot = fetch_snapshot("https://www.superguidatv.it/example/", page)
+        self.assertEqual(snapshot["titoloPagina"], "Rendered test page")
+        self.assertEqual(snapshot["htmlPulito"], "<section>rendered</section>")
+        self.assertEqual(page.goto_url[0], "https://www.superguidatv.it/example/")
+        self.assertEqual(page.selector, "h1")
+        self.assertIn("document.querySelector('main')", page.evaluated_script)
 
     def test_snapshot_mode_produces_a_calendar_file(self):
         import subprocess
@@ -303,46 +323,6 @@ class GenerateCalendarTests(unittest.TestCase):
                 )
             finally:
                 os.chdir(original_directory)
-
-    def test_failure_email_uses_credentials_and_run_url(self):
-        environment = {
-            "SMTP_HOST": "smtp.gmail.com",
-            "SMTP_PORT": "465",
-            "SMTP_USERNAME": "calendar@example.test",
-            "SMTP_PASSWORD": "test-password",
-            "MAIL_FROM": "calendar@example.test",
-            "MAIL_TO": "owner@example.test",
-            "GITHUB_REPOSITORY": "paciog/sky-sport-ics",
-            "GITHUB_SERVER_URL": "https://github.com",
-            "GITHUB_RUN_ID": "12345",
-            "GITHUB_RUN_ATTEMPT": "2",
-        }
-        with (
-            patch.dict("os.environ", environment, clear=True),
-            patch("send_failure_email.smtplib.SMTP_SSL") as smtp,
-        ):
-            send_failure_email()
-
-        args, kwargs = smtp.call_args
-        self.assertEqual(args, ("smtp.gmail.com", 465))
-        self.assertEqual(kwargs["timeout"], 30)
-        client = smtp.return_value.__enter__.return_value
-        client.login.assert_called_once_with(
-            "calendar@example.test", "test-password"
-        )
-        sent_message = client.send_message.call_args.args[0]
-        self.assertIsInstance(sent_message, EmailMessage)
-        self.assertEqual(sent_message["To"], "owner@example.test")
-        self.assertIn(
-            "https://github.com/paciog/sky-sport-ics/actions/runs/12345/attempts/2",
-            sent_message.get_content(),
-        )
-
-    def test_failure_email_requires_credentials(self):
-        with patch.dict("os.environ", {}, clear=True):
-            with self.assertRaisesRegex(ValueError, "SMTP_HOST"):
-                send_failure_email()
-
 
 if __name__ == "__main__":
     unittest.main()

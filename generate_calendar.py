@@ -9,14 +9,12 @@ from pathlib import Path
 import re
 import sys
 import time
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from contextlib import contextmanager
 
 from parse_superguidatv import BASE_URL, ROME, parse_channels, parse_schedule
 
 
 INDEX_URL = "https://www.superguidatv.it/canali/sky-sport/"
-USER_AGENT = "sky-sport-ics/1.0 (+https://github.com/paciog/sky-sport-ics)"
 SCHEDULE_DAYS = ("oggi", "domani", "dopodomani")
 REQUEST_TIMEOUT = 30
 REQUEST_DELAY_SECONDS = 0.15
@@ -58,27 +56,53 @@ CHANNEL_SPORTS = {
 }
 
 
-def fetch_snapshot(url):
-    request = Request(url, headers={"User-Agent": USER_AGENT})
+def fetch_snapshot(url, page):
+    """Load a guide page and extract its rendered DOM with JavaScript."""
     try:
-        with urlopen(request, timeout=REQUEST_TIMEOUT) as response:
-            content = response.read()
-    except (HTTPError, URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Could not fetch schedule page {url}: {exc}") from exc
-    try:
-        page = content.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise RuntimeError(f"Invalid UTF-8 response from {url}") from exc
-    try:
-        snapshot = json.loads(page)
-    except json.JSONDecodeError:
-        snapshot = {"url": url, "htmlPulito": page}
-    if isinstance(snapshot, dict) and isinstance(snapshot.get("htmlPulito"), str):
-        snapshot.setdefault("url", url)
-        return snapshot
-    if isinstance(snapshot, dict) and isinstance(snapshot.get("html"), str):
-        return {"url": snapshot.get("url", url), "htmlPulito": snapshot["html"]}
-    raise RuntimeError(f"Unexpected page response from {url}")
+        response = page.goto(
+            url, wait_until="domcontentloaded", timeout=REQUEST_TIMEOUT * 1000
+        )
+        if response is None or not response.ok:
+            status = response.status if response is not None else "no response"
+            raise RuntimeError(f"HTTP {status}")
+        page.locator("body").wait_for(
+            state="attached", timeout=REQUEST_TIMEOUT * 1000
+        )
+        page.locator("h1").first.wait_for(
+            state="visible", timeout=REQUEST_TIMEOUT * 1000
+        )
+        snapshot = page.evaluate(
+            """() => {
+              const main = document.querySelector('main') || document.body;
+              return {
+                url: location.href,
+                titoloPagina: document.title,
+                htmlPulito: main.innerHTML
+              };
+            }"""
+        )
+    except Exception as exc:
+        raise RuntimeError(f"Could not capture rendered schedule page {url}: {exc}") from exc
+    if (
+        not isinstance(snapshot, dict)
+        or not isinstance(snapshot.get("htmlPulito"), str)
+        or not snapshot["htmlPulito"].strip()
+    ):
+        raise RuntimeError(f"Rendered page has no usable main content: {url}")
+    return snapshot
+
+
+@contextmanager
+def browser_page():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        try:
+            yield page
+        finally:
+            browser.close()
 
 
 def schedule_url_for_day(url, day_name):
@@ -149,8 +173,7 @@ def prepare_events(events, config, today):
     return sorted(events_by_id.values(), key=lambda event: (event["start"], event["uid"]))
 
 
-def collect_live_events(config, now=None, fetch=fetch_snapshot, delay=REQUEST_DELAY_SECONDS):
-    now = (now or datetime.now(ROME)).astimezone(ROME)
+def _collect_live_events(config, fetch, now, delay):
     channels = parse_channels(fetch(INDEX_URL))
     all_events = []
     request_count = 0
@@ -162,8 +185,21 @@ def collect_live_events(config, now=None, fetch=fetch_snapshot, delay=REQUEST_DE
                 time.sleep(delay)
             snapshot = fetch(url)
             request_count += 1
-            all_events.extend(parse_schedule(snapshot, live_only=True))
+            try:
+                all_events.extend(parse_schedule(snapshot, live_only=True))
+            except ValueError as exc:
+                raise ValueError(f"Could not parse schedule page {url}: {exc}") from exc
     return prepare_events(all_events, config, now.date())
+
+
+def collect_live_events(config, now=None, fetch=None, delay=REQUEST_DELAY_SECONDS):
+    now = (now or datetime.now(ROME)).astimezone(ROME)
+    if fetch is not None:
+        return _collect_live_events(config, fetch, now, delay)
+    with browser_page() as page:
+        return _collect_live_events(
+            config, lambda url: fetch_snapshot(url, page), now, delay
+        )
 
 
 def escape_ical(value):
