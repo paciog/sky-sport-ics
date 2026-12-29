@@ -41,6 +41,7 @@ class SchedulePageParser(HTMLParser):
         self.channel_image_alt = None
         self.channel_number = None
         self.programs = []
+        self.has_schedule_container = False
         self._in_heading = False
         self._paragraph = None
         self._program = None
@@ -50,6 +51,8 @@ class SchedulePageParser(HTMLParser):
         attrs = dict(attrs)
         if tag == "h1":
             self._in_heading = True
+        elif tag == "div" and "epg-channel-list" in attrs.get("class", ""):
+            self.has_schedule_container = True
         elif tag == "img" and self.channel_name is None:
             alt = attrs.get("alt", "")
             if alt and self.channel_image_alt is None:
@@ -182,12 +185,14 @@ def parse_schedule(snapshot, live_only=True):
     parser = SchedulePageParser()
     parser.feed(html)
     parser.close()
-    if not parser.programs:
-        raise ValueError("No programme entries found in schedule snapshot")
     channel_name = parser.channel_name or parser.channel_image_alt
     if not channel_name:
         raise ValueError("Could not determine channel name from schedule page")
     scheduled_date = _date_from_heading(" ".join(parser.heading))
+    if not parser.programs:
+        if parser.has_schedule_container:
+            return []
+        raise ValueError("No programme entries or schedule container found")
     source_url = snapshot.get("url", "")
     events = []
 

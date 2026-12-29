@@ -87,8 +87,24 @@ class ParseSuperGuidaTVTests(unittest.TestCase):
         self.assertTrue(any(not event["is_live"] for event in all_programmes))
 
     def test_rejects_schedule_without_programmes(self):
-        with self.assertRaisesRegex(ValueError, "No programme entries"):
-            parse_schedule({"htmlPulito": "<h1>Oggi 29 dicembre 2026</h1>"})
+        snapshot = {
+            "htmlPulito": (
+                "<h1>Programmazione in onda su SuperTennis HD, "
+                "martedì 29 dicembre 2026</h1>"
+            )
+        }
+        with self.assertRaisesRegex(ValueError, "schedule container"):
+            parse_schedule(snapshot)
+
+    def test_accepts_valid_empty_schedule_page(self):
+        snapshot = {
+            "htmlPulito": (
+                '<h1>Programmazione in onda su SuperTennis HD, '
+                'martedì 29 dicembre 2026</h1>'
+                '<div class="sgtv-group/epg-channel-list"></div>'
+            )
+        }
+        self.assertEqual(parse_schedule(snapshot), [])
 
     def test_duration_end_respects_dst_clock_change(self):
         rome = ZoneInfo("Europe/Rome")
