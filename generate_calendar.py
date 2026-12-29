@@ -3,7 +3,6 @@
 
 import argparse
 from datetime import datetime, timedelta, timezone
-from html import unescape
 import hashlib
 import json
 from pathlib import Path
@@ -178,40 +177,26 @@ def _collect_live_events(config, fetch, now, delay):
     channels = parse_channels(fetch(INDEX_URL))
     all_events = []
     request_count = 0
+    successful_schedule_pages = 0
 
     for channel in channels:
         for day_name in SCHEDULE_DAYS:
             url = schedule_url_for_day(channel["schedule_url"], day_name)
             if request_count:
                 time.sleep(delay)
-            snapshot = fetch(url)
             request_count += 1
             try:
-                all_events.extend(parse_schedule(snapshot, live_only=True))
-            except ValueError as exc:
-                html = snapshot.get("htmlPulito", "")
-                text = re.sub(r"<[^>]+>", " ", html)
-                text = " ".join(unescape(text).split())[:400]
-                diagnostics = {
-                    "title": snapshot.get("titoloPagina", ""),
-                    "html_length": len(html),
-                    "programme_markers": html.count('data-epg-type="hidden-link"'),
-                    "schedule_container": "epg-channel-list" in html,
-                    "day_navigation": bool(
-                        re.search(
-                            r"/programmazione-canale/(ieri|oggi|domani|dopodomani)/",
-                            html,
-                        )
-                    ),
-                    "channel_number": bool(
-                        re.search(r"Canale numero\s+\d+", text, re.IGNORECASE)
-                    ),
-                    "text_preview": text,
-                }
-                raise ValueError(
-                    f"Could not parse schedule page {url}: {exc}; "
-                    f"page diagnostics: {json.dumps(diagnostics, ensure_ascii=False)}"
-                ) from exc
+                snapshot = fetch(url)
+                page_events = parse_schedule(snapshot, live_only=True)
+            except (RuntimeError, ValueError) as exc:
+                print(f"WARNING: skipping schedule page {url}: {exc}", file=sys.stderr)
+                continue
+            successful_schedule_pages += 1
+            all_events.extend(page_events)
+    if successful_schedule_pages == 0:
+        raise RuntimeError(
+            "No channel schedule pages could be read; keeping the existing calendar"
+        )
     return prepare_events(all_events, config, now.date())
 
 

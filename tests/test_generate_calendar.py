@@ -223,6 +223,66 @@ class GenerateCalendarTests(unittest.TestCase):
             )
         self.assertEqual(events, [])
 
+    def test_skips_failed_schedule_pages_when_other_pages_are_readable(self):
+        channels = [
+            {
+                "name": "Sky Sport Basket",
+                "channel_id": "40",
+                "schedule_url": (
+                    "https://www.superguidatv.it/programmazione-canale/"
+                    "oggi/guida-programmi-tv-sky-sport-basket/sky-sport/40/"
+                ),
+            }
+        ]
+        with (
+            patch("generate_calendar.parse_channels", return_value=channels),
+            patch(
+                "generate_calendar.parse_schedule",
+                side_effect=[
+                    ValueError("empty/unavailable page"),
+                    [self.event],
+                    RuntimeError("request timed out"),
+                ],
+            ),
+            patch("generate_calendar.time.sleep"),
+        ):
+            events = collect_live_events(
+                {"include_categories": [], "exclude_categories": []},
+                now=datetime(2026, 12, 29, 12, tzinfo=timezone.utc),
+                fetch=lambda _url: {},
+                delay=0,
+            )
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["title"], self.event["title"])
+
+    def test_fails_when_no_schedule_page_can_be_read(self):
+        channels = [
+            {
+                "name": "Sky Sport Basket",
+                "channel_id": "40",
+                "schedule_url": (
+                    "https://www.superguidatv.it/programmazione-canale/"
+                    "oggi/guida-programmi-tv-sky-sport-basket/sky-sport/40/"
+                ),
+            }
+        ]
+        with (
+            patch("generate_calendar.parse_channels", return_value=channels),
+            patch("generate_calendar.time.sleep"),
+        ):
+            def fail_schedule_fetch(url):
+                if url.endswith("/canali/sky-sport/"):
+                    return {}
+                raise RuntimeError("request failed")
+
+            with self.assertRaisesRegex(RuntimeError, "keeping the existing"):
+                collect_live_events(
+                    {"include_categories": [], "exclude_categories": []},
+                    now=datetime(2026, 12, 29, 12, tzinfo=timezone.utc),
+                    fetch=fail_schedule_fetch,
+                    delay=0,
+                )
+
     def test_fetch_snapshot_runs_javascript_on_rendered_page(self):
         class Response:
             ok = True
