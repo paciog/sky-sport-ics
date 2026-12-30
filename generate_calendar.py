@@ -344,11 +344,16 @@ def main():
         raise ValueError("Filter configuration must be a JSON object")
     if args.snapshot:
         with args.snapshot.open(encoding="utf-8") as source:
-            events = prepare_events(
-                parse_schedule(json.load(source), live_only=True),
-                config,
-                datetime.now(ROME).date(),
-            )
+            snapshot_events = parse_schedule(json.load(source), live_only=True)
+        if snapshot_events:
+            snapshot_dates = {
+                datetime.fromisoformat(event["start"]).date()
+                for event in snapshot_events
+            }
+            snapshot_date = min(snapshot_dates)
+        else:
+            snapshot_date = datetime.now(ROME).date()
+        events = prepare_events(snapshot_events, config, snapshot_date)
     else:
         events = collect_live_events(config)
 

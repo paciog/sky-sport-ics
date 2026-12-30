@@ -83,6 +83,19 @@ class GenerateCalendarTests(unittest.TestCase):
             first_stamp, _existing_events(updated)[self.event["uid"]][1]
         )
 
+    def test_generate_ics_removes_events_missing_from_current_palinsesto(self):
+        first_calendar = generate_ics(
+            [self.event],
+            now=datetime(2026, 12, 29, 12, tzinfo=timezone.utc),
+        )
+        updated_calendar = generate_ics(
+            [],
+            existing_calendar=first_calendar,
+            now=datetime(2026, 12, 30, 12, tzinfo=timezone.utc),
+        )
+        self.assertEqual(_existing_events(updated_calendar), {})
+        self.assertNotIn("BEGIN:VEVENT", updated_calendar)
+
     def test_ical_lines_fold_at_utf8_octet_limit(self):
         line = fold_ical_line("SUMMARY:" + "è" * 50)
         self.assertTrue(all(len(part.encode("utf-8")) <= 75 for part in line.split("\r\n")))
@@ -160,6 +173,17 @@ class GenerateCalendarTests(unittest.TestCase):
             encoding="utf-8"
         ) as source:
             index_snapshot = json.load(source)
+        with (ROOT / "filters.json").open(encoding="utf-8") as source:
+            config = json.load(source)
+        self.assertEqual(
+            config["exclude_channels"],
+            [
+                "Bike",
+                "Milan TV",
+                "Lazio Style Channel",
+                *(f"Sky Sport {channel}" for channel in range(251, 262)),
+            ],
+        )
         from parse_superguidatv import parse_channels
 
         channels = parse_channels(index_snapshot)
@@ -174,11 +198,7 @@ class GenerateCalendarTests(unittest.TestCase):
             patch("generate_calendar.time.sleep"),
         ):
             events = collect_live_events(
-                {
-                    "include_categories": [],
-                    "exclude_categories": [],
-                    "exclude_channels": ["Bike"],
-                },
+                config,
                 now=datetime(2026, 12, 29, 12, tzinfo=timezone.utc),
                 fetch=fetch,
                 delay=0,
@@ -186,13 +206,14 @@ class GenerateCalendarTests(unittest.TestCase):
 
         schedule_urls = requested_urls[1:]
         self.assertEqual(len(channels), 35)
-        self.assertEqual(len(schedule_urls), 34 * 3)
+        self.assertEqual(len(schedule_urls), 21 * 3)
         self.assertEqual(events, [])
+        excluded = {name.casefold() for name in config["exclude_channels"]}
         for channel in channels:
             channel_urls = [
                 url for url in schedule_urls if f"/{channel['channel_id']}/" in url
             ]
-            if channel["name"] == "Bike":
+            if channel["name"].casefold() in excluded:
                 self.assertEqual(channel_urls, [])
                 continue
             self.assertEqual(len(channel_urls), 3)

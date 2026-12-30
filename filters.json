@@ -1,6 +1,19 @@
 {
   "exclude_channels": [
-    "Bike"
+    "Bike",
+    "Milan TV",
+    "Lazio Style Channel",
+    "Sky Sport 251",
+    "Sky Sport 252",
+    "Sky Sport 253",
+    "Sky Sport 254",
+    "Sky Sport 255",
+    "Sky Sport 256",
+    "Sky Sport 257",
+    "Sky Sport 258",
+    "Sky Sport 259",
+    "Sky Sport 260",
+    "Sky Sport 261"
   ],
   "include_categories": [],
   "exclude_categories": [

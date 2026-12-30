@@ -33,7 +33,9 @@ volley, ciclismo, atletica, nuoto, hockey, sci, pugilato, pallamano,
 equitazione, triathlon, baseball, surf, and calcio. Football exclusion is the
 default.
 
-`exclude_channels` skips named channels entirely; Bike is excluded by default.
+`exclude_channels` skips named channels entirely. By default this excludes Bike,
+Milan TV, Lazio Style Channel, and Sky Sport 251–261 because their guide pages
+returned no programme structure in previous runs.
 
 Events are dated in `Europe/Rome` and emitted as UTC ICS timestamps. Changed
 times update the existing stable event UID; events are removed after their
